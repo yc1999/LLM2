@@ -1,15 +1,9 @@
-import os
-import re
-import sys
 import json
+import os
 import random
-import argparse
-import numpy as np
-from tqdm import tqdm
-from functools import partial
+import re
 
-import torch
-import evaluate
+import numpy as np
 from datasets import Dataset
 
 TASK_TYPE = "generation"
@@ -75,7 +69,10 @@ def load(args, prompt_format=None):
     # some numbers are in the `x,xxx` format, and we want to remove the comma
     for example in test_data:
         example["answer"] = re.sub(r"(\d),(\d)", r"\1\2", example["answer"])
-        assert float(example["answer"]), f"answer is not a valid number: {example['answer']}"
+        try:
+            float(example["answer"])
+        except ValueError:
+            raise AssertionError(f"answer is not a valid number: {example['answer']}")
 
     if args.max_num_examples is not None and len(test_data) > args.max_num_examples:
         test_data = random.sample(test_data, args.max_num_examples)
@@ -88,7 +85,7 @@ def load(args, prompt_format=None):
         for example in GSM_EXAMPLARS:
             if args.no_cot:
                 demonstrations.append(
-                    "Quesion: " + example["question"] + "\n" + "Answer: " + example["short_answer"]
+                    "Question: " + example["question"] + "\n" + "Answer: " + example["short_answer"]
                 )
             else:
                 demonstrations.append(

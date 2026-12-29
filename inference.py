@@ -1,35 +1,18 @@
+import argparse
 import os
 import re
-import sys
-import copy
-import json
-import time
-import torch
-import openai
-import random
 import shutil
-import argparse
-import numpy as np
-import transformers
-from tqdm import tqdm
-from functools import partial
 from datetime import timedelta
-from scipy.sparse import csr_matrix
-
-import torch.nn as nn
-import torch.nn.functional as F
-import torch.distributed as dist
-from torch.utils.data import DataLoader, SequentialSampler, DistributedSampler
-from typing import List, Dict, Tuple, Optional, Union, Any, Callable, Iterable
+from typing import Any, Dict, List
 
 import datasets
-from datasets import load_dataset
+import numpy as np
+import torch
 from accelerate import Accelerator, InitProcessGroupKwargs
 from accelerate.utils import set_seed
-from peft import PeftModel, PeftConfig
+from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-# DEFAULT_CHAT_TEMPLATE = "{% if messages[0]['role'] == 'system' %}{% set loop_messages = messages[1:] %}{% set system_message = messages[0]['content'] %}{% else %}{% set loop_messages = messages %}{% set system_message = false %}{% endif %}{% for message in loop_messages %}{% if (message['role'] == 'user') != (loop.index0 % 2 == 0) %}{{ raise_exception('Conversation roles must alternate user/assistant/user/assistant/...') }}{% endif %}{% if loop.index0 == 0 and system_message != false %}{% set content = '<<SYS>>\\n' + system_message + '\\n<</SYS>>\\n\\n' + message['content'] %}{% else %}{% set content = message['content'] %}{% endif %}{% if message['role'] == 'user' %}{{ bos_token + '[INST] ' + content.strip() + ' [/INST]' }}{% elif message['role'] == 'assistant' %}{{ ' '  + content.strip() + ' ' + eos_token }}{% endif %}{% endfor %}"
 DEFAULT_CHAT_TEMPLATE = "{{ bos_token }}{% set system_messages = messages | selectattr('role', 'equalto', 'system') | selectattr('content', 'ne', '') | list %}{% if system_messages | length > 0 %}{% for message in system_messages %}{{ '<|start_header_id|>system<|end_header_id|>\n\n' + message['content'] + eos_token }}{% endfor %}{% endif %}{% for message in messages %}{% if message['role'] == 'user' %}{{ '<|start_header_id|>user<|end_header_id|>\n\n' + message['content'] + eos_token }}{% elif message['role'] == 'assistant' %}{{ '<|start_header_id|>assistant<|end_header_id|>\n\n'  + message['content'] + eos_token }}{% endif %}{% if loop.last and add_generation_prompt %}{{ '<|start_header_id|>assistant<|end_header_id|>\n\n' }}{% endif %}{% endfor %}"
 
 def find_sublist(main_list, sublist):
@@ -79,8 +62,6 @@ def top_k_mask(logits: torch.FloatTensor, top_k) -> torch.FloatTensor:
 
 @torch.no_grad()
 def main():
-    
-    start = time.time()
     args = parse_args()
 
     set_seed(args.seed)
@@ -123,7 +104,6 @@ def main():
                                         keep_in_memory=args.keep_in_memory)            
     
     def process_fn(example):
-        print("<<Bug>> Example", example)
         input_ids = tokenizer.apply_chat_template(example["messages"], tokenize=True)
         
         labels = [x for x in input_ids]

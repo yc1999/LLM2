@@ -1,29 +1,23 @@
-import os
-import re
-import sys
-import json
-import time
-import random
 import argparse
 import importlib
-from tqdm import tqdm
-from functools import partial
-from typing import List, Dict
+import json
+import os
+import time
 from datetime import timedelta
+from functools import partial
+from typing import Dict, List
 
 import torch
 from accelerate import Accelerator, InitProcessGroupKwargs
 from accelerate.utils import set_seed
-from peft import PeftModel, PeftConfig
-from transformers import LlamaForCausalLM, LlamaTokenizerFast, AutoModelForCausalLM, AutoTokenizer
+from tqdm import tqdm
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers.generation.stopping_criteria import StoppingCriteriaList
 
+from qwen_verifier import Qwen2ProcessVerifier
+from utils_stopping import StopAtSpecificTokenCriteria
 from verifier import ProcessVerifier
 from verify_search import LLM2
-
-from utils_stopping import StopAtSpecificTokenCriteria
-from transformers.generation.stopping_criteria import (
-    StoppingCriteriaList,
-)
 PROMPT_FORMAT = {
     "llama": "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{input}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n", 
     "qwen": '<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{input}<|im_end|>\n<|im_start|>assistant\n'
@@ -107,9 +101,8 @@ def generate(batch, args, model, tokenizer):
 
     results = [{key: batch[key][idx] for key in batch.keys() if not torch.is_tensor(batch[key])} for idx in range(batch_size)]
     for result in results:
-        result['generation_time'] = generation_time / batch_size  # 每个样本的平均生成时间
+        result["generation_time"] = generation_time / batch_size
     return results
-    # return [{key: batch[key][idx] for key in batch.keys() if not torch.is_tensor(batch[key])} for idx in range(batch_size)]
 
 def discriminate(batch, args, model, tokenizer):
     
@@ -183,12 +176,17 @@ def main():
                                              low_cpu_mem_usage=True)
     tokenizer = AutoTokenizer.from_pretrained(args.model_name_or_path)
     if args.verifier_model_name_or_path is not None:
-        verifier = ProcessVerifier.from_pretrained(args.verifier_model_name_or_path, 
-                                                   num_labels=1, 
-                                                   torch_dtype=torch.float16,
-                                                   device_map=local_rank, 
-                                                   load_in_8bit=args.load_in_8bit, 
-                                                   low_cpu_mem_usage=True)
+        verifier_cls = (
+            Qwen2ProcessVerifier
+            if "qwen" in args.verifier_model_name_or_path.lower() or "qwen" in args.model_name_or_path.lower()
+            else ProcessVerifier
+        )
+        verifier = verifier_cls.from_pretrained(args.verifier_model_name_or_path, 
+                                                num_labels=1, 
+                                                torch_dtype=torch.float16,
+                                                device_map=local_rank, 
+                                                load_in_8bit=args.load_in_8bit, 
+                                                low_cpu_mem_usage=True)
         if len(tokenizer) != verifier.config.vocab_size:
             verifier.resize_token_embeddings(len(tokenizer))        
         model = LLM2(model, verifier, top_k=args.top_k, alpha=args.alpha, beta=args.beta)
@@ -229,16 +227,12 @@ def main():
     total_generation_time = 0
     total_samples = 0
     for batch in tqdm(dataloader):
-        # results.extend(inference_fn(batch=batch, args=args, model=model, tokenizer=tokenizer))
         batch_results = inference_fn(batch=batch, args=args, model=model, tokenizer=tokenizer)
         results.extend(batch_results)
         total_generation_time += sum(result['generation_time'] for result in batch_results)
         total_samples += len(batch_results)
 
     average_generation_time = total_generation_time / total_samples
-
-    total_generation_time += sum(result['generation_time'] for result in batch_results)
-    total_samples += len(batch_results)
         
     os.makedirs(args.save_dir, exist_ok=True)
     global_rank = accelerator.process_index

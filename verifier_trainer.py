@@ -13,21 +13,19 @@
 # limitations under the License.
 import inspect
 import warnings
-import pyarrow as pa
-from dataclasses import FrozenInstanceError, replace, dataclass
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
+import pyarrow as pa
 import torch
 import torch.nn as nn
-from datasets import Dataset
 from accelerate import PartialState
+from datasets import Dataset
 from transformers import DataCollator, PreTrainedModel, PreTrainedTokenizerBase, Trainer, TrainingArguments
 from transformers.trainer_callback import TrainerCallback
-from transformers.trainer_pt_utils import nested_detach
 from transformers.trainer_utils import EvalPrediction
-
 from trl.import_utils import is_peft_available
-from trl.trainer.utils import RewardDataCollatorWithPadding, compute_accuracy
+from trl.trainer.utils import compute_accuracy
 
 
 if is_peft_available():

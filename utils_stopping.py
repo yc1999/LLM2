@@ -1,9 +1,8 @@
 import numpy as np
 import torch
 from transformers.generation.stopping_criteria import (
-    StoppingCriteria,
-    StoppingCriteriaList,
     STOPPING_CRITERIA_INPUTS_DOCSTRING,
+    StoppingCriteria,
     add_start_docstrings,
 )
 

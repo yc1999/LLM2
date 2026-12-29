@@ -16,24 +16,20 @@
 """
 Supervised fine-tuning script for decoder language models.
 """
-import os
 import logging
-import random
 import sys
 
-import warnings
 import datasets
 import torch
 import transformers
-from transformers import AutoTokenizer, AutoModelForSequenceClassification, set_seed
+from transformers import set_seed
 from trl import ModelConfig, get_kbit_device_map, get_peft_config, get_quantization_config
-from peft import get_peft_model
 
-from configs import H4ArgumentParser, DataArguments
-from data_utils import apply_chat_template, get_datasets
+from configs import DataArguments, H4ArgumentParser
+from data_utils import get_datasets
 from model_utils import get_checkpoint, get_tokenizer
-from verifier import ProcessVerifier
 from qwen_verifier import Qwen2ProcessVerifier
+from verifier import ProcessVerifier
 from verifier_trainer import VerifierConfig, VerifierTrainer
 
 logger = logging.getLogger(__name__)
@@ -91,25 +87,15 @@ def main():
     logger.info(
         f"Training on the following datasets and their proportions: {[split + ' : ' + str(dset.num_rows) for split, dset in raw_datasets.items()]}"
     )
-    column_names = list(raw_datasets["train"].features)
 
-    ################
-    # Load tokenizer
-    ################
     tokenizer = get_tokenizer(model_args, data_args)
-    print("")
-    print("Before Chat template: ", tokenizer.chat_template)
-    # set chat template
     if "llama" in model_args.model_name_or_path.lower():
         tokenizer.chat_template = CHAT_TEMPLATES["llama"]
-    elif "olmo" in model_args.model_name_or_path.lower():
-        tokenizer.chat_template = CHAT_TEMPLATES["olmo"]
     elif "qwen" in model_args.model_name_or_path.lower():
         tokenizer.chat_template = CHAT_TEMPLATES["qwen"]
     else:
-        raise ValueError("Unknown model name")
-
-    print("After Chat template: ", tokenizer.chat_template)
+        raise ValueError(f"Unsupported model for chat template: {model_args.model_name_or_path}")
+    logger.info("Using chat template: %s", tokenizer.chat_template)
 
     #######################
     # Load pretrained model
@@ -132,13 +118,12 @@ def main():
     
 
     if "qwen" in model_args.model_name_or_path.lower():
-        print("Qwen2ProcessVerifier")
+        logger.info("Initializing Qwen2ProcessVerifier")
         model = Qwen2ProcessVerifier.from_pretrained(model_args.model_name_or_path, **model_kwargs)
     else:
         model = ProcessVerifier.from_pretrained(model_args.model_name_or_path, **model_kwargs)
-    # model = ProcessVerifier.from_pretrained(model_args.model_name_or_path, **model_kwargs) if "olmo" not in model_args.model_name_or_path.lower() else OlmoProcessVerifier.from_pretrained(model_args.model_name_or_path, **model_kwargs)
     if len(tokenizer) != model.config.vocab_size:
-        model.resize_token_embeddings(len(tokenizer))  
+        model.resize_token_embeddings(len(tokenizer))
     
     ########################
     # Initialize the Trainer

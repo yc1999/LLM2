@@ -1,13 +1,15 @@
 <h2 align="center">LLM2: Let Large Language Models Harness System 2 Reasoning</h2>
 
-<!-- <h5 align="center">
-[![arXiv](https://img.shields.io/badge/Arxiv-2411.08147-AD1C18.svg?logo=arXiv)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-</h5> -->
+<h5 align="center">
+<a href="https://arxiv.org/abs/2412.20372"><img src="https://img.shields.io/badge/arXiv-2412.20372-AD1C18.svg?logo=arXiv" alt="arXiv"></a>
+<a href="https://aclanthology.org/2025.naacl-short.15/"><img src="https://img.shields.io/badge/NAACL%202025-Accepted-blue.svg" alt="NAACL 2025"></a>
+<a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
+</h5>
 
 ## 🎉 What's New
 
-[2024.12.31] Repository of LLM2 is released. The repository is still under active refinement and improvement.
+- **[2025.01.22]** 🎉 Our paper has been accepted to **NAACL 2025**! ([ACL Anthology](https://aclanthology.org/2025.naacl-short.15/))
+- **[2024.12.31]** Repository of LLM2 is released.
 
 ## 🎈 Introduction
 
@@ -67,11 +69,16 @@ Datasets for models `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct`, and `Meta-
 
 If you find this repository useful, please consider giving star and citing our paper:
 
-```
-@article{yang2024llm,
-  title = {LLM2: Let Large Language Models Harness System 2 Reasoning},
-  author = {Yang, Cheng and Shi, Chufan and Li, Siheng and Shui, Bo and Yang, Yujiu and Lam, Wai},
-  year={2024},
-  journal={arXiv preprint arXiv:2412.20372},
+```bibtex
+@inproceedings{yang-etal-2025-llm2,
+    title = "{LLM}2: Let Large Language Models Harness System 2 Reasoning",
+    author = "Yang, Cheng and Shi, Chufan and Li, Siheng and Shui, Bo and Yang, Yujiu and Lam, Wai",
+    booktitle = "Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 2: Short Papers)",
+    month = apr,
+    year = "2025",
+    address = "Albuquerque, New Mexico",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.naacl-short.15/",
+    pages = "168--177",
 }
 ```

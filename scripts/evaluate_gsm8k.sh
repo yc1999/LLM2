@@ -6,9 +6,11 @@ export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 benchmark=gsm8k
 n_shot=0
 prompt_format=llama
+prefix=""
 max_new_tokens=512
 max_input_tokens=2048
 micro_batch_size_per_gpu=1
+num_beams=1
 
 MODEL=Llama-3.2-1B-Instruct
 MODEL_NAME_OR_PATH=./model_space/${MODEL}
@@ -16,8 +18,10 @@ MODEL_NAME_OR_PATH=./model_space/${MODEL}
 VERIFIER=${MODEL}-Verifier
 VERIFIER_MODEL_NAME_OR_PATH=./checkpoints/${VERIFIER}
 
+strategy=plausibility
 alpha=0.1
 beta=0.25
+top_k=None
 
 
 for beta in 0.25
@@ -27,6 +31,7 @@ args="
     --benchmark ${benchmark} \
     --data_dir ./data/evaluation/${benchmark} \
     --n_shot ${n_shot} \
+    --use_chat_format \
     --max_new_tokens ${max_new_tokens} \
     --max_input_tokens ${max_input_tokens} \
     --micro_batch_size_per_gpu ${micro_batch_size_per_gpu} \
